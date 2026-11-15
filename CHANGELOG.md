@@ -1,6 +1,11 @@
 # Changelog
 All notable changes to DevManager. Downloads: [Releases](https://github.com/labtool-ai/dev-manager/releases)
 
+## 0.1.9 — 2026-11-15
+
+### Fixed
+- Garbled layout after changing displays or display scaling: macOS restores the saved window frame and split-view geometry, and a stale entry could describe a canvas far taller than the screen can show (seen in the wild: 1524pt split subviews inside a 560pt content area). The window then rendered a slice of that old canvas — the sidebar search field and the detail view's title row were pushed out of sight and the `path` row collided with the window title. Incompatible saved geometry is now discarded at launch, the window enforces its own minimum content size, and it is clamped back into the visible frame whenever screen parameters change.
+
 ## 0.1.8 — 2026-09-09
 
 ### Added
