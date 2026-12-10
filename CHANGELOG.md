@@ -1,7 +1,7 @@
 # Changelog
 All notable changes to DevManager. Downloads: [Releases](https://github.com/labtool-ai/dev-manager/releases)
 
-## 0.1.9 — 2026-11-15
+## 0.1.9 — 2026-12-10
 
 ### Added
 - Profiles on the overview page: saved combinations now get their own cards above the groups, same size as project cards. One click starts the whole combination in order — each project waits until it is actually ready before the next one starts — and stops them all when any are running. They were previously reachable only from the sidebar.
