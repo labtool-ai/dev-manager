@@ -3,7 +3,31 @@ All notable changes to DevManager. Downloads: [Releases](https://github.com/labt
 
 ## 0.1.9 — 2026-11-15
 
+### Added
+- Profiles on the overview page: saved combinations now get their own cards above the groups, same size as project cards. One click starts the whole combination in order — each project waits until it is actually ready before the next one starts — and stops them all when any are running. They were previously reachable only from the sidebar.
+- MCP bridge 0.4.0 — 24 tools, up from 12:
+  - `start_project` no longer fights over a port: it returns `error: "port_in_use"` with a `conflict` object naming the occupier (another project, or an outside pid and command) and only stops it when called again with `force: true`. This was invisible to AI tools before, which just saw a server that failed to boot.
+  - `wait_ready` closes the gap between "spawned" and "answering on its port", reporting `ready` / `running` / `stopped` / `timeout` instead of making callers poll and guess.
+  - `start_tag` / `stop_tag` run a whole group, `stop_profile` matches `start_profile`, and profiles can be addressed by name rather than only by id.
+  - `kill_port` frees a port — gracefully when it is one of our own projects, with SIGTERM when it is an outside process.
+  - Profiles became fully manageable: `create_profile` / `update_profile` / `delete_profile`, where the order of the `projects` array is the start order, and an unrecognised member fails the whole call instead of silently building a half-complete combination.
+  - `get_merged_logs` exposes the interleaved stream behind the Logs tab (every line tagged with its project), which is what you want when asking whether A died because B crashed first.
+  - `clear_logs`, `stop_all`, `list_tags`, and filters on `list_projects` (`tag` / `state` / `q`).
+  - `get_logs` accepts a project `name`; it was the only tool that demanded an `id`, forcing a `list_projects` round-trip first.
+  - Failures now set MCP's `isError`, so an "project not found" is no longer mistaken for a successful result.
+- Overview page: with no project selected, the main area now shows every project as a compact card grouped by tag — name, port, live CPU/memory sparkline and an inline start/stop button, so a project runs without opening its detail view first (the command stays in the tooltip and the detail view). Group headers start or stop a whole tag on hover.
+- View switcher in the title bar (overview / logs / ports / stats). Ports and Stats moved out of Settings, which is now settings only.
+- Sidebar rows show live CPU and memory under the name while a project runs.
+
+### Changed
+- Native macOS look: system font for names and labels, monospace kept for ports, commands and figures. Cards sit on a page tint a clear step darker/lighter than the card surface, so they read as cards without a permanent drop shadow — the shadow is now a hover affordance only.
+- Overview typography scaled up: project names 15pt, ports and status 13pt, group headers 17pt semibold, start/stop buttons 28pt. Secondary text dropped its 0.75 opacity, which had put "stopped" at 3.10:1 on the card surface (now 5.07:1).
+- Status dots are 9pt and stopped is drawn as a ring rather than a filled dot, so running vs stopped survives greyscale and colour-vision differences.
+- Scrollers in the overview are forced to the thin overlay style, which only appears while scrolling, instead of the legacy bars macOS falls back to when a mouse is attached.
+- Running cards get a light sweeping along their border in dark mode (an `AngularGradient` rotated behind a rounded-rect stroke mask). Light mode keeps the plain border, and "Reduce Motion" replaces the sweep with a static green border.
+
 ### Fixed
+- Ports were rendered through the locale's number formatter and showed up as `:8,188` / `:19,200` in the sidebar, menu bar, quick-launch palette, detail view and ports page.
 - Garbled layout after changing displays or display scaling: macOS restores the saved window frame and split-view geometry, and a stale entry could describe a canvas far taller than the screen can show (seen in the wild: 1524pt split subviews inside a 560pt content area). The window then rendered a slice of that old canvas — the sidebar search field and the detail view's title row were pushed out of sight and the `path` row collided with the window title. Incompatible saved geometry is now discarded at launch, the window enforces its own minimum content size, and it is clamped back into the visible frame whenever screen parameters change.
 
 ## 0.1.8 — 2026-09-09

@@ -71,23 +71,33 @@ final class ProcessManager {
         Task { @MainActor in
             for p in procs where p.state == .stopped {
                 p.start()
-                await waitUntilReady(p, timeout: 40)
+                _ = await waitUntilReady(p, timeout: 40)
             }
         }
     }
 
-    private func waitUntilReady(_ p: ManagedProcess, timeout: TimeInterval) async {
+    /// 等待结果。编排启动时四种都照样放行继续起下一个，但调用方(如 MCP 的 wait_ready)
+    /// 需要分得清「端口真通了」和「只是还在跑、无从判断」。
+    enum ReadyOutcome: String {
+        case ready      // 声明的端口已通，或没声明但探到了监听端口
+        case running    // 没声明端口、也没探到，grace 之后仍在跑 —— 无从判断是否可用
+        case stopped    // 进程已经退了/崩了
+        case timeout    // 到点仍没通(慢构建等)
+    }
+
+    @discardableResult
+    func waitUntilReady(_ p: ManagedProcess, timeout: TimeInterval) async -> ReadyOutcome {
         let start = Date()
         while Date().timeIntervalSince(start) < timeout {
-            if p.state == .stopped { return }          // 崩了/退了 → 别再等,继续起下一个
-            if p.isReady { return }                    // 声明端口且端口已通
+            if p.state == .stopped { return .stopped }  // 崩了/退了 → 别再等,继续起下一个
+            if p.isReady { return .ready }              // 声明端口且端口已通
             if p.project.port == nil {
-                if p.detectedPort != nil { return }    // 没声明端口但已探到监听端口
-                if p.state == .running, Date().timeIntervalSince(start) >= 1.5 { return }  // 无从判断 → 短暂 grace 后放行
+                if p.detectedPort != nil { return .ready }  // 没声明端口但已探到监听端口
+                if p.state == .running, Date().timeIntervalSince(start) >= 1.5 { return .running }
             }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
-        // 超时:声明端口却迟迟没通(慢构建等)→ 也放行,继续起下一个
+        return .timeout
     }
 
     func projectsIn(_ profile: Profile) -> [ManagedProcess] {
