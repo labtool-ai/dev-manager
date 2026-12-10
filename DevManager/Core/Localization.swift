@@ -18,6 +18,10 @@ enum Localization {
         "new_process":    ("新建进程", "new process"),
         "settings":       ("设置", "settings"),
         "back":           ("返回", "back"),
+        "start":          ("启动", "start"),
+        "stop":           ("停止", "stop"),
+        "mem":            ("内存", "mem"),
+        "overview_all":   ("全部", "all"),
         "open_devmanager":("打开 DevManager", "Open DevManager"),
         "quit_devmanager":("退出 DevManager", "Quit DevManager"),
 
@@ -43,6 +47,15 @@ enum Localization {
 
         // 日志
         "filter_logs":    ("过滤日志", "filter logs"),
+
+        // 主界面 - 视图切换
+        "tab_overview":   ("概览", "overview"),
+        "tab_logs":       ("日志", "logs"),
+
+        // 概览 - 启动组合
+        "profiles":       ("启动组合", "profiles"),
+        "start_in_order": ("依次启动", "start in order"),
+        "stop_all":       ("全部停止", "stop all"),
 
         // 设置 - tabs
         "tab_display":    ("外观", "display"),

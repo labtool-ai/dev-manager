@@ -58,7 +58,7 @@ struct PortsTab: View {
             }
         } message: {
             if let p = confirmKill {
-                Text(":\(p.port) · \(p.command) (PID \(p.pid))")
+                Text(verbatim: ":\(p.port) · \(p.command) (PID \(p.pid))")
             }
         }
     }
@@ -66,7 +66,7 @@ struct PortsTab: View {
     private func row(_ p: SystemProbe.ListeningPort) -> some View {
         let ours = ourPids.contains(p.pid)
         return HStack(spacing: 12) {
-            Text(":\(p.port)")
+            Text(verbatim: ":\(p.port)")
                 .font(.system(.callout, design: .monospaced).bold())
                 .foregroundStyle(ours ? Theme.active : Theme.text)
                 .frame(width: 74, alignment: .leading)

@@ -112,7 +112,7 @@ struct DetailView: View {
                     Button {
                         proc.openInBrowser()
                     } label: {
-                        Text(":\(port)")
+                        Text(verbatim: ":\(port)")
                             .font(.system(.subheadline, design: .monospaced))
                             .foregroundStyle(proc.isReady ? Theme.text : Theme.textDim)
                             .underline(proc.isReady)

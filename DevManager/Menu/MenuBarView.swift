@@ -101,7 +101,7 @@ private struct MenuRow: View {
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 if let port = proc.project.port {
-                    Text(":\(port)")
+                    Text(verbatim: ":\(port)")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }

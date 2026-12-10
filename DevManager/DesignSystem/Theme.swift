@@ -32,9 +32,12 @@ enum Metrics {
 }
 
 enum Theme {
-    static let bg      = Color(light: Color(hex: 0xFAFAFA), dark: Color(hex: 0x1A1B1D))
+    /// 浅色底必须比 surface 明显暗一档,否则白卡片浮不起来:
+    /// 原来 #FAFAFA 对 #FFFFFF 只有 1.04:1,卡片边界全靠阴影勾,整页发平。
+    /// 深色侧 #1A1B1D 对 #232427 本来就够,不跟着改。
+    static let bg      = Color(light: Color(hex: 0xF0F0F2), dark: Color(hex: 0x1A1B1D))
     static let surface = Color(light: Color(hex: 0xFFFFFF), dark: Color(hex: 0x232427))
-    static let border  = Color(light: Color(hex: 0xE6E6E8), dark: Color(hex: 0x33353A))
+    static let border  = Color(light: Color(hex: 0xDCDCDE), dark: Color(hex: 0x33353A))
     static let text    = Color(light: Color(hex: 0x1D1D1F), dark: Color(hex: 0xE8E8EA))
     static let textDim = Color(light: Color(hex: 0x6E6E73), dark: Color(hex: 0x8A8C92))
 
@@ -49,4 +52,7 @@ enum Theme {
     // 以下仅供日志 ANSI 还原终端自身的彩色输出使用，不用于 UI 装饰
     static let accent  = Color(light: Color(hex: 0x3B82F6), dark: Color(hex: 0x4F8CF7))
     static let running = Color(light: Color(hex: 0x22A45D), dark: Color(hex: 0x2ECC71))
+
+    /// 运行流光(卡片边缘跑马灯)的中段色:绿 → 青 → 蓝 里的青,只在深色下出现
+    static let runningGlow = Color(light: Color(hex: 0x14B8A6), dark: Color(hex: 0x2BD4C8))
 }

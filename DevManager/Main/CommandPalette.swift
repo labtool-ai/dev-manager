@@ -79,7 +79,7 @@ struct CommandPalette: View {
             }
             Spacer()
             if let port = proc.project.port {
-                Text(":\(port)")
+                Text(verbatim: ":\(port)")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(Theme.textDim)
             }

@@ -5,19 +5,97 @@ import SwiftUI
 struct StatusDot: View {
     let state: RunState
 
-    // 用"强度"表达状态：运行=实心深、启动中=中、停止=淡
+    // 运行=绿、启动中=蓝、停止=淡灰,一眼能分清
     private var color: Color {
         switch state {
-        case .running:  Theme.active
-        case .starting: Theme.textDim
-        case .stopped:  Theme.textDim.opacity(0.35)
+        case .running:  Theme.running
+        case .starting: Theme.accent
+        case .stopped:  Theme.textDim.opacity(0.55)
         }
     }
 
     var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 7, height: 7)
+        ZStack {
+            // 停止态画成空心圈:状态不只靠颜色区分,色觉障碍和灰度截图里也分得出实心 / 空心
+            if state == .stopped {
+                Circle().strokeBorder(color, lineWidth: 1.5)
+            } else {
+                Circle().fill(color)
+            }
+        }
+        .frame(width: 9, height: 9)
+        // 跑起来的给一圈微光，远看也认得出
+        .overlay {
+            if state == .running {
+                Circle().stroke(Theme.running.opacity(0.28), lineWidth: 3)
+            }
+        }
+    }
+}
+
+// MARK: - 运行中的边缘跑马灯
+
+/// 一段高光沿圆角边框循环流动，用来标记"这张卡正在跑"。
+///
+/// - 只在深色主题下开：浅色底上这条光带会变成刺眼的彩边，而且白卡片本来就够跳。
+/// - 系统开了"减弱动态效果"就退成静态高亮描边，不留无限动画。
+/// - 转的是 `AngularGradient` 的起始角而不是形状本身：直接给描边加 `rotationEffect`
+///   会把圆角矩形整个转歪，只有渐变的角度可以单独动。
+struct RunningMarquee: View {
+    var cornerRadius: CGFloat = 12
+    var lineWidth: CGFloat = 1.6
+    /// 转一圈的秒数
+    var period: Double = 2.8
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var angle: Double = 0
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    }
+
+    /// 大半圈是透明的，只有约三分之一圈是光带；首尾都收到 clear，转起来才看不出接缝
+    private var sweep: AngularGradient {
+        AngularGradient(
+            gradient: Gradient(stops: [
+                .init(color: .clear,                        location: 0.00),
+                .init(color: .clear,                        location: 0.42),
+                .init(color: Theme.running.opacity(0.95),   location: 0.55),
+                .init(color: Theme.runningGlow,             location: 0.64),
+                .init(color: Theme.accent.opacity(0.90),    location: 0.72),
+                .init(color: .clear,                        location: 0.86),
+                .init(color: .clear,                        location: 1.00),
+            ]),
+            center: .center,
+            angle: .degrees(angle)
+        )
+    }
+
+    var body: some View {
+        if scheme == .dark {
+            Group {
+                if reduceMotion {
+                    shape.strokeBorder(Theme.running.opacity(0.8), lineWidth: lineWidth)
+                } else {
+                    ZStack {
+                        // 外圈辉光：同一条光带放粗再模糊，边缘才像在发光，而不是贴了条彩带
+                        sweep
+                            .mask { shape.strokeBorder(lineWidth: lineWidth * 2.2) }
+                            .blur(radius: 4)
+                            .opacity(0.55)
+                        sweep
+                            .mask { shape.strokeBorder(lineWidth: lineWidth) }
+                    }
+                    .onAppear {
+                        withAnimation(.linear(duration: period).repeatForever(autoreverses: false)) {
+                            angle = 360
+                        }
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+        }
     }
 }
 

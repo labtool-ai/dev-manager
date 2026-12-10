@@ -342,18 +342,39 @@ private struct SidebarRow: View {
         return .clear
     }
 
+    private var metrics: String {
+        var parts: [String] = []
+        if let c = proc.cpu { parts.append("\(Int(c.rounded()))%") }
+        if let m = proc.memMB { parts.append(OverviewGrid.memText(m)) }
+        return parts.joined(separator: " · ")
+    }
+
     var body: some View {
-        HStack(spacing: 8) {
-            StatusDot(state: proc.phase)
-            Text(proc.project.name)
-                .font(.system(.callout, design: .monospaced))
-                .foregroundStyle(Theme.text)
-                .lineLimit(1)
-            Spacer(minLength: 6)
-            if let port = proc.project.port {
-                Text(":\(port)")
-                    .font(.system(.caption2, design: .monospaced))
-                    .foregroundStyle(proc.isReady ? Theme.text : Theme.textDim)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
+                StatusDot(state: proc.phase)
+                Text(proc.project.name)
+                    .font(.system(.callout, design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                if let port = proc.project.port {
+                    Text(verbatim: ":\(port)")
+                        .font(.system(.caption2, design: .monospaced))
+                        .foregroundStyle(proc.isReady ? Theme.text : Theme.textDim)
+                }
+            }
+            // 运行中才显示资源占用:停止的行保持单行高度，一眼能分出哪些在跑
+            if proc.phase != .stopped, !metrics.isEmpty {
+                HStack(spacing: 5) {
+                    Sparkline(data: proc.cpuHistory, color: Theme.running)
+                        .frame(width: 32, height: 9)
+                    Text(metrics)
+                        .font(.system(size: 9, design: .monospaced))
+                        .foregroundStyle(Theme.textDim)
+                        .lineLimit(1)
+                }
+                .padding(.leading, 18)
             }
         }
         .padding(.leading, 14)
