@@ -295,6 +295,23 @@ struct DetailView: View {
                 .buttonStyle(.hit).foregroundStyle(Theme.textDim).help("清空日志")
             }
 
+            // 停着却有日志 = 上一次运行留下的(落盘是为了「崩了还能回看」,所以不清)。
+            // 不标一下的话，进到一个没在跑的项目看见满屏输出会以为它还活着。
+            if proc.state == .stopped, !proc.logs.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.system(size: 10))
+                    Text(settings.t("logs_last_run"))
+                        .font(.system(size: 11))
+                    Spacer()
+                }
+                .foregroundStyle(Theme.textDim)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Theme.textDim.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
+
             LogViewer(logs: proc.logs, filter: logSearch)
         }
     }

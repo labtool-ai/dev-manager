@@ -281,6 +281,7 @@ final class ProcessManager {
     func delete(id: UUID) {
         guard let proc = process(for: id) else { return }
         proc.stop()
+        proc.deleteLogFile()   // 不删的话磁盘上会留一份再也没人读的日志(实测见过 3MB 的孤儿)
         processes.removeAll { $0.id == id }
         persist()
     }

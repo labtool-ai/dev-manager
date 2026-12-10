@@ -8,6 +8,55 @@ enum RunState {
     case running
 }
 
+/// 子进程输出 → 主线程之间的缓冲，自带锁，可以从任意线程塞数据。
+///
+/// 以前 readabilityHandler 每收到一块就 `Task { @MainActor in append(str) }`。
+/// 子进程刷日志的速度远超主线程的消费速度(主线程要 split、写盘、更新 @Observable
+/// 数组、触发 SwiftUI 重绘、再逐行汇入合并日志流)时，Task 会无限堆积，每个还各自
+/// 持有一份字符串副本 —— 内存几秒就能涨到几个 G，整个 app 卡死。
+/// vite 全量构建、训练脚本刷进度条都足以触发，不是只有 `yes` 这种极端情况。
+///
+/// 现在后台只管往这里塞，`push` 只在「当前没有 flush 在排队」时返回 true，
+/// 保证同时最多一个 Task 在飞；攒超上限就丢最早的，并记下丢了多少。
+private final class OutputBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var chunks: [String] = []
+    private var bytes = 0
+    private var dropped = 0
+    private var flushScheduled = false
+    private let maxBytes: Int
+
+    init(maxBytes: Int) { self.maxBytes = maxBytes }
+
+    /// 返回 true 表示调用方需要安排一次 flush
+    func push(_ chunk: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        chunks.append(chunk)
+        bytes += chunk.utf8.count
+        // 丢的是最早的那些行 —— 它们本来也会被 maxLogLines 裁掉，
+        // 但不能悄无声息地丢，所以记下段数，flush 时写进日志告诉用户。
+        while bytes > maxBytes, chunks.count > 1 {
+            bytes -= chunks.removeFirst().utf8.count
+            dropped += 1
+        }
+        guard !flushScheduled else { return false }
+        flushScheduled = true
+        return true
+    }
+
+    /// 取走全部内容并复位。主线程调用。
+    func drain() -> (text: String, dropped: Int) {
+        lock.lock(); defer { lock.unlock() }
+        let text = chunks.joined()
+        let d = dropped
+        chunks.removeAll(keepingCapacity: true)
+        bytes = 0
+        dropped = 0
+        flushScheduled = false
+        return (text, d)
+    }
+}
+
 /// 单个进程的运行时状态：Process + 日志缓冲 + 端口就绪 + 资源采样 + 自动重启。
 @Observable
 @MainActor
@@ -44,6 +93,16 @@ final class ManagedProcess: Identifiable {
     @ObservationIgnored private var restartPending = false
     @ObservationIgnored private var logHandle: FileHandle?
     @ObservationIgnored private let maxLogLines = 5000
+    /// 单个日志文件的上限。以前只有内存里的数组封了顶(maxLogLines),文件是一路追加的,
+    /// 只在 start() 时 truncate —— 一次长跑就能涨到几十 MB(实测见过 32MB)。
+    @ObservationIgnored private let maxLogBytes = 4 << 20        // 4 MB
+    /// 启动时最多从文件尾部读这么多。5000 行撑死 1MB 出头,再多读也会被 suffix 丢掉。
+    @ObservationIgnored private let tailLoadBytes = 1 << 20      // 1 MB
+    /// 攒够一定字节才去 stat 一次文件大小,不必每行都查
+    @ObservationIgnored private var bytesSinceSizeCheck = 0
+
+    /// 管道 → 主线程之间的缓冲(见 OutputBuffer 的说明)
+    @ObservationIgnored private let output = OutputBuffer(maxBytes: 512 << 10)
     @ObservationIgnored weak var stats: UsageStats?
     @ObservationIgnored weak var manager: ProcessManager?
     @ObservationIgnored private var wasReady = false
@@ -116,8 +175,12 @@ final class ManagedProcess: Identifiable {
         proc.standardError = pipe
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let data = handle.availableData
-            guard !data.isEmpty, let str = String(data: data, encoding: .utf8) else { return }
-            Task { @MainActor [weak self] in self?.append(str) }
+            guard !data.isEmpty, let self else { return }
+            // 截断处可能切开多字节字符,用 decoding: 容错而不是整块丢掉。
+            // push 返回 true 才排一个 flush —— 这是不让 Task 堆积的关键。
+            if self.output.push(String(decoding: data, as: UTF8.self)) {
+                Task { @MainActor [weak self] in self?.flushPendingOutput() }
+            }
         }
 
         proc.terminationHandler = { [weak self] p in
@@ -319,12 +382,26 @@ final class ManagedProcess: Identifiable {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    private func flushPendingOutput() {
+        let (text, dropped) = output.drain()
+        if dropped > 0 {
+            append("⚠︎ 输出太快，中间 \(dropped) 段日志已丢弃\n")
+        }
+        guard !text.isEmpty else { return }
+        append(text)
+    }
+
     private func append(_ text: String) {
         detectURL(in: text)
-        writeToFile(text)
-        let lines = text
+        writeToFile(text)   // 落盘要全量(文件自己有封顶),内存里才做裁剪
+        var lines = text
             .split(separator: "\n", omittingEmptySubsequences: false)
             .map(String.init)
+        // 一次来几万行时,先 append 再 removeFirst 会让数组瞬时涨到几万条;
+        // 超过上限的部分注定要被裁掉,不如进数组前就只留尾部
+        if lines.count > maxLogLines {
+            lines = Array(lines.suffix(maxLogLines))
+        }
         logs.append(contentsOf: lines)
         if logs.count > maxLogLines {
             logs.removeFirst(logs.count - maxLogLines)
@@ -363,19 +440,86 @@ final class ManagedProcess: Identifiable {
 
     private func loadPersistedLogs() {
         let url = logFileURL
-        if let data = try? Data(contentsOf: url), let str = String(data: data, encoding: .utf8) {
-            let lines = str.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            logs = Array(lines.suffix(maxLogLines))
+        let fm = FileManager.default
+        if fm.fileExists(atPath: url.path) {
+            // 只读尾部:以前是 Data(contentsOf:) 整份读进内存再 suffix(maxLogLines),
+            // 32MB 的文件等于每次启动白读 99% 再扔掉
+            logs = Self.readTail(of: url, bytes: tailLoadBytes, maxLines: maxLogLines)
+            if fileSize(of: url) > maxLogBytes { truncateToTail(url) }  // 历史遗留的大文件顺手收拾
+        } else {
+            fm.createFile(atPath: url.path, contents: nil)
         }
-        if !FileManager.default.fileExists(atPath: url.path) {
-            FileManager.default.createFile(atPath: url.path, contents: nil)
-        }
+        openHandle(at: url)
+    }
+
+    private func openHandle(at url: URL) {
         logHandle = try? FileHandle(forWritingTo: url)
         logHandle?.seekToEndOfFile()
+    }
+
+    private func fileSize(of url: URL) -> Int {
+        let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attrs?[.size] as? Int) ?? 0
+    }
+
+    /// 从文件尾部读最多 bytes 字节并切成行。
+    /// 从中间截断时开头多半是半行(甚至半个 UTF-8 字符),所以丢掉第一行。
+    private static func readTail(of url: URL, bytes: Int, maxLines: Int) -> [String] {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return [] }
+        defer { try? h.close() }
+        let size = (try? h.seekToEnd()) ?? 0
+        let from = size > UInt64(bytes) ? size - UInt64(bytes) : 0
+        try? h.seek(toOffset: from)
+        guard let data = try? h.readToEnd(), !data.isEmpty else { return [] }
+        // 截断处可能切开多字节字符，用 decoding: 容错(坏字节变 U+FFFD)而不是返回 nil
+        var str = String(decoding: data, as: UTF8.self)
+        if from > 0, let nl = str.firstIndex(of: "\n") {
+            str = String(str[str.index(after: nl)...])
+        }
+        return Array(str.split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init).suffix(maxLines))
+    }
+
+    /// 文件超限:只留尾部一半重写回去。日志的用处是回看最近发生了什么,
+    /// 留着几十 MB 的开头没有意义。
+    ///
+    /// 读不出内容就原样不动 —— 曾经写成 `(try? h.readToEnd()) ?? Data()`,
+    /// seek 或读取失败时那个 ?? 会把空 Data 写回去,把整份日志抹成 0 字节。
+    /// 宁可留着一个超大文件,也不能悄悄清空用户的日志。
+    private func truncateToTail(_ url: URL) {
+        guard let h = try? FileHandle(forReadingFrom: url) else { return }
+        var tail: Data?
+        do {
+            let size = try h.seekToEnd()
+            guard size > UInt64(maxLogBytes) else { try? h.close(); return }
+            try h.seek(toOffset: size - UInt64(maxLogBytes / 2))
+            tail = try h.readToEnd()
+        } catch {
+            tail = nil
+        }
+        try? h.close()
+        guard let data = tail, !data.isEmpty else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    /// 项目被删除时调用:连它的日志文件一起清掉
+    func deleteLogFile() {
+        try? logHandle?.close()
+        logHandle = nil
+        try? FileManager.default.removeItem(at: logFileURL)
     }
 
     private func writeToFile(_ text: String) {
         guard let data = text.data(using: .utf8) else { return }
         logHandle?.write(data)
+        bytesSinceSizeCheck += data.count
+        guard bytesSinceSizeCheck >= 256 << 10 else { return }
+        bytesSinceSizeCheck = 0
+        let url = logFileURL
+        guard fileSize(of: url) > maxLogBytes else { return }
+        // atomic 写会换掉 inode，旧 handle 就指向被删的文件了，必须重开
+        try? logHandle?.close()
+        truncateToTail(url)
+        openHandle(at: url)
     }
 }

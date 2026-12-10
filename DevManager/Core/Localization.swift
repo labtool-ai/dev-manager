@@ -47,6 +47,7 @@ enum Localization {
 
         // 日志
         "filter_logs":    ("过滤日志", "filter logs"),
+        "logs_last_run":  ("上次运行留下的日志(进程已结束)", "From the last run (process has ended)"),
 
         // 主界面 - 视图切换
         "tab_overview":   ("概览", "overview"),
