@@ -1,0 +1,303 @@
+[
+  {
+    "version": "0.1.9",
+    "date": "2026-12-10",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "概览页:没选中项目时主区域按分组平铺所有项目,每张卡直接启停、运行中显示 CPU/内存曲线,不用先进详情页。分组标题悬停可整组启停。",
+        "text_en": "Overview page: with no project selected, the main area tiles every project as a card grouped by tag — start/stop inline, with a live CPU/memory sparkline while running. Group headers start or stop a whole tag on hover."
+      },
+      {
+        "kind": "new",
+        "text_zh": "启动组合有了自己的卡片:点一下按组合里存的顺序依次启动 —— 起一个,等它真就绪,再起下一个。以前只能从侧栏点。",
+        "text_en": "Profiles got their own cards: one click starts the whole combination in order — each project waits until it is actually ready before the next one starts. They were previously reachable only from the sidebar."
+      },
+      {
+        "kind": "new",
+        "text_zh": "主界面顶部加了视图切换(概览/日志/端口/统计),端口和统计从设置里搬了出来,设置回归纯设置。",
+        "text_en": "A view switcher in the main window (overview / logs / ports / stats). Ports and Stats moved out of Settings, which is now settings only."
+      },
+      {
+        "kind": "new",
+        "text_zh": "MCP 桥升到 0.4.0,工具从 12 个扩到 24 个:端口被占时会报出占用者是谁而不是闷头启动失败、wait_ready 能等到端口真能访问、按分组或启动组合批量启停、组合可以建/改/删、kill_port 释放端口、合并日志流。",
+        "text_en": "MCP bridge 0.4.0 — 24 tools, up from 12: a blocked port now names its occupier instead of just failing to boot, wait_ready waits until the port actually answers, whole groups and profiles can be started or stopped at once, profiles can be created/edited/deleted, kill_port frees a port, and the interleaved log stream is exposed."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "界面按一轮对比度和层级走查重调:底色与卡片拉开一档(常驻阴影去掉,只留悬停)、正文字号放大、分组标题不再比项目名还小、「已停止」去掉透明度达到正文对比度要求、状态点改 9pt 且停止态为空心圈(不只靠颜色区分)。",
+        "text_en": "A contrast and hierarchy pass: the page tint now steps clearly away from the card surface (the permanent drop shadow is gone, hover only), body text is larger, group headers are no longer smaller than project names, \"stopped\" dropped the opacity that put it below the contrast floor, and status dots are 9pt with stopped drawn as a ring rather than relying on colour alone."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "深色主题下正在运行的卡片,边缘会走一圈流光。系统开了「减弱动态效果」则显示静态绿边。",
+        "text_en": "In dark mode, a light sweeps along the border of running cards. With \"Reduce Motion\" on, it falls back to a static green border."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "端口号被当成数字本地化,显示成 :19,200 / :8,188(侧栏、菜单栏、快速启动、详情页、端口页都有)。",
+        "text_en": "Ports went through the locale's number formatter and showed up as :19,200 / :8,188 in the sidebar, menu bar, quick-launch palette, detail view and ports page."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "滚动条又粗又一直占着位置:接鼠标(非触控板)时系统会退回旧式滚动条,现在强制用滚动时才出现的细覆盖条。",
+        "text_en": "Scrollers were thick and always taking up space: with a mouse attached macOS falls back to legacy bars, so they are now forced to the thin overlay style that only appears while scrolling."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "换外接屏或改显示器缩放后界面错位:系统恢复的窗口/分栏状态可能记着当前屏幕放不下的尺寸,启动时会清掉这类状态,并把窗口夹回可见区域。",
+        "text_en": "Garbled layout after changing displays or display scaling: macOS could restore a saved window and split-view geometry far larger than the screen can show. Incompatible geometry is now discarded at launch and the window is clamped back into the visible frame."
+      }
+    ]
+  },
+  {
+    "version": "0.1.8",
+    "date": "2026-09-09",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "项目描述:新建/编辑弹窗可给项目填一段描述,详情页在标签下显示。",
+        "text_en": "Project descriptions: add a free-text note to any project in the new-project/edit sheets; shown under the tags in the detail view."
+      },
+      {
+        "kind": "new",
+        "text_zh": "删除分组:分组右键/⋯ 菜单新增「删除分组」,二次确认后移除整组项目(运行中的先停,不删磁盘文件)。",
+        "text_en": "Delete a whole group: the group's right-click / ⋯ menu can now remove every project in it after a confirmation (running ones stop first; files on disk are untouched)."
+      },
+      {
+        "kind": "new",
+        "text_zh": "AI 可读写描述:MCP 桥 0.3.0 给 create_project 加 note 参数、新增 update_project 工具;list_projects 返回各项目的 note。",
+        "text_en": "AI can read & write descriptions: MCP bridge 0.3.0 adds a note param to create_project and a new update_project tool; list_projects now returns each project's note."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "全新安装首次启动为空,不再自带示例项目。",
+        "text_en": "Fresh installs start empty — no example seed projects on first launch."
+      }
+    ]
+  },
+  {
+    "version": "0.1.7",
+    "date": "2026-09-08",
+    "entries": [
+      {
+        "kind": "improved",
+        "text_zh": "新建项目弹窗:检测到的 package.json 脚本默认只列可运行的(dev/start/serve/preview…),其余折叠到「全部 N 个」;整个弹窗限高、内部滚动,大仓库不再溢出屏幕。",
+        "text_en": "Add-project sheet: detected package.json scripts default to the runnable ones (dev/start/serve/preview…), the rest collapsed behind an 'all N' toggle; the sheet caps its height and scrolls internally instead of overflowing on big repos."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "菜单栏下拉只显示运行中的项目(按 tag 分组)+ 空态提示 + 最大高度滚动 + 点外面自动关闭;底层改为自建状态栏面板。",
+        "text_en": "Menu-bar dropdown now shows only running projects (grouped by tag) with an empty-state hint, a max height with internal scroll, and click-outside to dismiss; rebuilt on a custom status-item panel."
+      }
+    ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-07-21",
+    "entries": [
+      {
+        "kind": "fixed",
+        "text_zh": "按钮点击范围修复:无边框按钮此前只有文字/图标本身能点,padding 区域点不动(设置页分段控件最明显)。现在整块可点,并加了按下变淡的反馈。",
+        "text_en": "Buttons are fully clickable: borderless buttons only registered hits on the glyphs themselves, so the padding did nothing (most visible on the segmented controls in Settings). Now the whole area responds, with a pressed-state fade."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "侧栏分组的折叠状态持久化:折叠后进设置页或重启 app 不再全部展开。",
+        "text_en": "Sidebar collapse state persists: collapsing a group then visiting Settings or relaunching no longer expands everything again."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "复制项目路径给出展开 ~ 后的完整绝对路径,可直接粘进终端。",
+        "text_en": "Copying a project path now yields the full absolute path (~ expanded), ready to paste into a terminal."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "每次启动 / 重启都从空白日志开始,不再掺上一轮旧输出;进程退出后日志仍保留,便于回看崩溃。",
+        "text_en": "Every start/restart begins with a clean log instead of appending to the previous run; logs still remain after a process exits so you can review a crash."
+      }
+    ]
+  },
+  {
+    "version": "0.1.5",
+    "date": "2026-07-21",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "分组重命名:右键分组标题(或 ⋯ 菜单)即可改名,该组下所有项目的标签一起改。",
+        "text_en": "Rename a group: right-click a sidebar group (or use its ⋯ menu) to rename it — the tag changes across every project in that group."
+      },
+      {
+        "kind": "new",
+        "text_zh": "项目行右键菜单 + 双击编辑:启停 / 重启 / 编辑 / 在 Finder 显示 / 删除(带确认),与启动组合的行为一致。",
+        "text_en": "Right-click and double-click on projects: context menu with start/stop, restart, edit, reveal in Finder and delete (with confirmation); double-click opens the editor, matching Profiles."
+      },
+      {
+        "kind": "new",
+        "text_zh": "跨分组拖拽:把项目拖到别的分组标题或其中的项目上即可并入该组(标题高亮提示),拖到 Untagged 清空分组;空掉的分组自动消失。",
+        "text_en": "Drag projects between groups: drop onto another group's header or a project inside it to move it there (the header highlights); drop on Untagged to clear its group. Emptied groups disappear on their own."
+      },
+      {
+        "kind": "new",
+        "text_zh": "⌘F 聚焦日志搜索框,输入即实时过滤,一键清空。",
+        "text_en": "⌘F focuses the log filter for live filtering, with one-click clear."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "日志 URL 识别支持 0.0.0.0(Flask / Docker / vite --host),并归一成 localhost 便于打开。",
+        "text_en": "URL detection now recognizes http://0.0.0.0:PORT (Flask, Docker, vite --host) and normalizes it to localhost."
+      }
+    ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-07-08",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "path / cmd 一键复制:悬停显示复制按钮,复制后短暂显示对勾。",
+        "text_en": "One-click copy for path and cmd, with a checkmark confirmation."
+      },
+      {
+        "kind": "new",
+        "text_zh": "端口冲突弹窗升级:占用者是本应用的项目时可直接跳到该项目;新增「仍然启动」,不理会冲突交给 dev server 自身的端口回退(vite / next 会自动 +1)。",
+        "text_en": "Smarter port-conflict dialog: jump straight to the occupying project when it's one of yours, plus a Start anyway option that lets the dev server's own port fallback take over."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "启动组合改为编排式启动:按你设的顺序起一个、等它真就绪(端口通 / 探到监听)再起下一个,带超时兜底 —— 适合 db → api → web 这种依赖链。",
+        "text_en": "Profiles now start as an orchestrated sequence: each project waits until it's actually ready (port up / detected) before the next one starts, with a timeout fallback — ideal for db → api → web chains."
+      }
+    ]
+  },
+  {
+    "version": "0.1.3",
+    "date": "2026-07-06",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "资源历史曲线与告警:详情页显示 CPU / 内存的实时迷你曲线,可在设置里设阈值,超限系统通知。",
+        "text_en": "Resource sparklines and alerts: live CPU/memory mini-charts in the project detail, with configurable thresholds that trigger a notification."
+      },
+      {
+        "kind": "new",
+        "text_zh": "局域网二维码改为智能判断:自动探测进程实际监听的端口,只在服务真绑到 0.0.0.0(局域网可达)时出二维码;只绑 localhost 时给出暴露方法提示,不再给出打不开的死码。",
+        "text_en": "Smarter LAN QR: the actual listening port is detected automatically, and the QR only appears when the server is really reachable on the LAN. Bound to localhost only? You get instructions to expose it instead of a dead QR."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "MCP 深化:新增 list_ports / health 工具,get_logs 支持 since 增量拉取,项目列表带 CPU / 内存 / 运行时长。",
+        "text_en": "Deeper MCP: new list_ports and health tools, incremental get_logs via a since cursor, and cpu / mem / uptime in project listings."
+      }
+    ]
+  },
+  {
+    "version": "0.1.2",
+    "date": "2026-07-06",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "端口检测页:一览本机所有监听中的 TCP 端口、占用进程与 PID,标出哪些是本应用启动的,可直接打开或结束。",
+        "text_en": "Ports page: see every listening TCP port on your machine with its process and PID, marked when it's one this app started — open it or kill it right there."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "退出 app 时会结束本应用启动的所有项目进程,不再留下孤儿进程。",
+        "text_en": "Quitting the app now terminates the processes it started, so nothing is left orphaned."
+      }
+    ]
+  },
+  {
+    "version": "0.1.1",
+    "date": "2026-07-06",
+    "entries": [
+      {
+        "kind": "fixed",
+        "text_zh": "使用统计漏记修复:此前直接退出 app 会丢掉正在运行那一段的时长,现在退出时兜底记录,统计页也计入进行中的运行时长。",
+        "text_en": "Usage stats no longer undercount: quitting the app used to discard the currently running session, so total runtime was short. It's now recorded on quit, and in-progress runtime counts toward the totals."
+      }
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-07-04",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "端口冲突检测：启动前探测端口占用，识别是本应用的项目还是外部进程，弹确认后一键停占用者再启动（不盲目 kill）。",
+        "text_en": "Port conflict detection: probe the port before start, tell whether it's one of this app's projects or an external process, then stop the occupier and start — never a blind kill."
+      },
+      {
+        "kind": "new",
+        "text_zh": "⌘K 快速启动面板 + ⌘⌥K 全局热键：任何地方模糊搜项目名，回车启停。",
+        "text_en": "⌘K quick-launch palette + ⌘⌥K global hotkey: fuzzy-search projects anywhere, enter to start/stop."
+      },
+      {
+        "kind": "new",
+        "text_zh": "启动组合 (Profiles)：把跨 tag 的一组项目命名成组合，按你设的顺序一键全启动。",
+        "text_en": "Startup profiles: name a set of projects (across tags) and start them all in order with one click."
+      },
+      {
+        "kind": "new",
+        "text_zh": "package.json 脚本一键导入：选文件夹自动列出 scripts，识别 npm / pnpm / yarn / bun，点一下加成命令。",
+        "text_en": "package.json script import: pick a folder to list its scripts, detect npm / pnpm / yarn / bun, click to add as commands."
+      },
+      {
+        "kind": "new",
+        "text_zh": "合并日志流：所有运行中项目的输出汇到一个视图，按项目名彩色区分，可过滤。",
+        "text_en": "Merged log stream: all running projects' output in one view, color-coded per project, filterable."
+      },
+      {
+        "kind": "new",
+        "text_zh": "崩溃 / 就绪系统通知：进程异常崩溃或端口首次就绪时弹系统通知（可在设置里关）。",
+        "text_en": "Crash / ready notifications: get a system notification when a process crashes or a port first goes ready (toggle in settings)."
+      },
+      {
+        "kind": "new",
+        "text_zh": "局域网地址 + 二维码：运行时详情页显示局域网 URL 和二维码，手机同一 Wi-Fi 扫码在真机打开。",
+        "text_en": "LAN URL + QR: the detail view shows a LAN address and QR while running — scan on a phone on the same Wi-Fi."
+      },
+      {
+        "kind": "new",
+        "text_zh": "侧栏搜索 + 拖拽排序；新增更新日志页（就是这里）。",
+        "text_en": "Sidebar search + drag-to-reorder; and this changelog page."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "运行态 stop 按钮改为实心反相，一眼看出正在运行；日志强制彩色输出，vite/npm 的 ANSI 颜色正常渲染。",
+        "text_en": "The stop button is now solid/inverted while running; logs force color so vite/npm ANSI output renders properly."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "统计热力图按容器宽度自适应铺满整行；折叠侧栏时顶部工具栏更稳。",
+        "text_en": "The stats heatmap now fits the full width responsively; the top toolbar is steadier when toggling the sidebar."
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-07-04",
+    "entries": [
+      {
+        "kind": "new",
+        "text_zh": "首个版本：菜单栏 + 主窗口双形态，真实启停 dev 进程、实时日志流、中性灰主题。",
+        "text_en": "First release: menu-bar + main-window, real dev-process start/stop, live log stream, neutral-gray theme."
+      },
+      {
+        "kind": "new",
+        "text_zh": "端口就绪探测 + 点端口开浏览器；崩溃自动重启；按 tag 整组启停。",
+        "text_en": "Port-ready detection + click-to-open in browser; auto-restart on crash; start/stop a whole tag group."
+      },
+      {
+        "kind": "new",
+        "text_zh": "使用统计：启动活动热力图、连续天数、最常用项目、CPU/内存/uptime。",
+        "text_en": "Usage stats: launch-activity heatmap, streaks, most-used projects, CPU/mem/uptime."
+      },
+      {
+        "kind": "new",
+        "text_zh": "Sparkle 自动更新 + 中英双语设置。",
+        "text_en": "Sparkle auto-update + bilingual (中/EN) settings."
+      }
+    ]
+  }
+]
