@@ -1,6 +1,16 @@
 # Changelog
 All notable changes to DevManager. Downloads: [Releases](https://github.com/labtool-ai/dev-manager/releases)
 
+## 0.1.10 — 2026-12-10
+
+### Fixed
+- Memory ran away when a project printed output faster than the UI could consume it. The pipe's readability handler dispatched a `Task { @MainActor … }` per chunk, while each chunk costs the main actor a split, a disk write, an `@Observable` array update, a SwiftUI invalidation and a per-line push into the merged log stream. Producing faster than consuming piled up tasks that each retained their own copy of the output — enough to exhaust memory in seconds and freeze the window and the control API with it. A full-rebuild log or a training script's progress bar is enough to trigger it. Output now lands in a locked buffer that keeps at most one flush task in flight; past 512 KB the oldest chunks are dropped and the log says how many, rather than dropping them silently. Measured with a worst-case flood: 192 MB → 210 MB peak over 12 seconds, flat throughout.
+- Log files grew without a ceiling. `maxLogLines` only bounded the in-memory array; the file itself was append-only and truncated only on start, so a long run reached 32 MB in practice — and launch read the whole thing into memory just to keep the last 5000 lines. Files are now capped at 4 MB (the tail half is kept when exceeded) and launch reads only the last 1 MB.
+- Deleting a project left its log file behind, so the logs directory accumulated files nothing could ever read again.
+
+### Changed
+- Opening a project that is not running no longer looks like it is still live: its retained output is now labelled as belonging to the previous run. The logs are deliberately kept — reading what a process printed before it died is the reason they are written to disk at all.
+
 ## 0.1.9 — 2026-12-10
 
 ### Added

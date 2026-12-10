@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.1.10",
+    "date": "2026-12-10",
+    "entries": [
+      {
+        "kind": "fixed",
+        "text_zh": "项目输出刷得太快时内存会被吃光、界面卡死:每收到一块输出就往主线程派一个任务,而主线程处理不过来,任务堆积且各自占着一份内存。全量构建的日志、训练脚本的进度条都足以触发。现在改成固定大小的缓冲区,同时只处理一批;实在刷不过来就丢掉中间几段,并在日志里写明丢了多少。",
+        "text_en": "Memory ran away and the window froze when a project printed faster than the UI could keep up: every chunk of output dispatched its own task to the main thread, and when those piled up each one held its own copy of the text. A full-rebuild log or a training script's progress bar was enough to trigger it. Output now goes through a fixed-size buffer with at most one batch in flight; when it still can't keep up it drops the oldest chunks and says how many in the log."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "日志文件没有上限,一次长跑能涨到几十 MB,而且每次启动都要整份读进内存。现在单个文件最多 4MB(超了只留后半截),启动时只读尾部。",
+        "text_en": "Log files had no ceiling — a long run could reach tens of MB, and every launch read the whole file into memory. A single file is now capped at 4 MB (the tail half is kept when exceeded) and launch reads only the end of it."
+      },
+      {
+        "kind": "fixed",
+        "text_zh": "删除项目时没有删掉它的日志文件,磁盘上会留下再也没人读的文件。",
+        "text_en": "Deleting a project left its log file behind, leaving files on disk that nothing could read again."
+      },
+      {
+        "kind": "improved",
+        "text_zh": "点开没在运行的项目时,日志区上方会标明「上次运行留下的日志(进程已结束)」,不会再看着像还活着。日志本身仍然保留 —— 进程崩了还能回看它最后打了什么,正是日志落盘的意义。",
+        "text_en": "Opening a project that isn't running now labels its output as being from the previous run, instead of looking like it's still live. The logs are still kept — reading what a process printed before it died is exactly why they're written to disk."
+      }
+    ]
+  },
+  {
     "version": "0.1.9",
     "date": "2026-12-10",
     "entries": [
